@@ -39,7 +39,7 @@
 ## 权重下载
 
 - **官方 width32 权重**（评测口径校验用，非自训）：ModelScope [`damo/cv_nafnet_image-denoise_sidd`](https://www.modelscope.cn/models/damo/cv_nafnet_image-denoise_sidd)，文件 `pytorch_model.pt`；在本仓库格式下 SIDD val = 39.9663 / 0.9599。
-- **本复现自训 50k 权重 `best.pth`**（39.6119 / 0.9578）：见 [Releases · v1.0](https://github.com/linjingzhi/nafnet-sidd-repro/releases/tag/v1.0)
+- **本复现自训 50k 权重 `best.pth`**（39.6119 / 0.9578）：见 [Releases · v1.0](https://github.com/lin-jingzhi/nafnet-sidd-repro/releases/tag/v1.0)
   - `best.pth`，116,828,981 字节，SHA256 `04d86e60a151864b1a626c188229462eda3610574259574780fb366b027b0d32`
   - 评测：`python eval.py --ckpt best.pth --width 32 --tag self50k_best`
 - 数据集不随仓库分发：按上面「数据」一节的下载脚本从 ModelScope 获取。
