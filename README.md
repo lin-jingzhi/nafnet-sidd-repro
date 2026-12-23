@@ -1,0 +1,79 @@
+# NAFNet 复现（SIDD sRGB 去噪）
+
+复现 Chen, Chu, Zhang, Sun, *Simple Baselines for Image Restoration*, ECCV 2022（arXiv:2204.04676v4）的 **SIDD 去噪** 主结果与消融。按 2026-12-23 的《水下图像增强论文复现 · 通用提示词》九步流程执行，文档在 `docs/`。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `models/nafnet.py` | NAFNet（LayerNorm2d / SimpleGate / SCA / NAFBlock / U 形结构），与官方 `NAFNet_arch.py` 逐键一致 |
+| `losses/psnr_loss.py` | 官方 PSNRLoss（`(10/ln10)·log(mse+1e-8)`） |
+| `utils/metrics.py` | 官方口径 PSNR（RGB 联合 MSE，float [0,1]）与 3D-Gaussian SSIM（11³，replicate） |
+| `utils/evaluation.py` | SIDD val LMDB 评估循环 |
+| `utils/progress.py` | 进度 JSON 原子写 + UTF-8 日志 |
+| `data/download_sidd.py` | ModelScope SIDD 多线程 Range 下载器（可断点续传） |
+| `data/prepare_sidd.py` | val LMDB、train 裁剪 512（step 384）+ LMDB、manifest/哈希核对 |
+| `data/sidd_dataset.py` | 成对 LMDB 数据集（训练随机裁 256×256，无翻转/旋转） |
+| `check_model.py` | 结构 / 参数量 / MACs / 与官方前向等价 / 损失 / 指标自检 |
+| `train.py` | 训练循环（AdamW + cosine + grad clip 0.01 + PSNRLoss，支持计时模式与断点续训） |
+| `eval.py` | 权重的 SIDD val 评估 / `--raw` RAW 基线，输出逐图 CSV 与 summary JSON |
+| `docs/` | 复现方案（参数卡）、决策记录、数据准备记录、模型自检、复现报告 |
+| `papers/` | `nafnet2022.pdf` 与抽取文本 |
+| `reference_NAFNet/` | 官方仓库只读参考（不进 git） |
+
+## 数据
+
+原始数据来自 ModelScope 数据集 [`huizheng/SIDD`](https://www.modelscope.cn/datasets/huizheng/SIDD)（MIT License，镜像自 SIDD 官方）：
+
+- `test.zip`（293,490,775 B，SHA256 `46df2d88…`）：SIDD validation 1280 对 256×256 sRGB 裁剪 → `D:\DevEnv\Datasets\sidd\raw_test\test\{input_crops,target_crops}`
+- `train.zip`（13,237,757,596 B）：SIDD-Medium sRGB 320 对整图 → 解压到 `raw_train/`，按官方 `sidd.py` 逻辑裁 512×512（step 384）→ `train/*.lmdb`
+- 处理后的 LMDB：`D:\DevEnv\Datasets\sidd\val\{input,gt}_crops.lmdb`（1280 对）、`train\{input,gt}_crops.lmdb`（约 2.8 万对 512² 裁剪）
+- 哈希、数量、重叠核对见 `D:\DevEnv\Datasets\sidd\manifest.json` 与 `docs/数据准备记录.md`
+
+## 环境
+
+已有 conda 环境 `uw-light`（`D:\DevEnv\conda-envs\uw-light\python.exe`，torch 2.14.1+cu126，RTX 4070 12GB），不重装 torch。2026-12-23 新增 `lmdb==3.0.0`、`pymupdf==2.3`（见 `requirements.txt` / `environment.yml`）。
+
+## 命令
+
+```bash
+PY="D:/DevEnv/conda-envs/uw-light/python.exe"
+cd D:/DevEnv/Projects/nafnet
+
+# 0) 看板（先起这两个常驻进程，再跑 >2 分钟的任务）
+$PY -u D:/DevEnv/Runs/logs/nafnet_status_gen.py
+$PY -u -m http.server 8777 --bind 127.0.0.1 --directory D:/DevEnv/Runs/logs
+# 浏览器打开 http://127.0.0.1:8777/nafnet_overview.html
+
+# 1) 下载（可重入，Range 分块）
+$PY -u data/download_sidd.py test.zip
+$PY -u data/download_sidd.py train.zip --workers 12
+
+# 2) 数据准备
+$PY -u data/prepare_sidd.py val
+$PY -u data/prepare_sidd.py train
+$PY -u data/prepare_sidd.py manifest
+
+# 3) 模型 / 损失 / 指标自检
+$PY -u check_model.py
+
+# 4) RAW 基线
+$PY -u eval.py --raw
+
+# 5) 先计时（示例：width32, batch 8, 120 iters）
+$PY -u train.py --timing 120 --width 32 --batch-size 8 --tag timing_w32_bs8
+
+# 6) 正式训练（参数按计时后用户确认的规模）
+$PY -u train.py --width 32 --batch-size 8 --total-iter 200000 --tag nafnet_w32_bs8_seed10
+
+# 7) 评估
+$PY -u eval.py --ckpt D:/DevEnv/Runs/checkpoints/nafnet/<tag>/best.pth --width 32 --tag <tag>
+```
+
+## 产物位置
+
+- 权重：`D:\DevEnv\Runs\checkpoints\nafnet\<tag>\best.pth`、`latest.pth`
+- 结果：`D:\DevEnv\Runs\results\nafnet\`（逐图 CSV、summary JSON、计时 JSON、val history CSV、train log CSV）
+- 图：`D:\DevEnv\Runs\figures\nafnet\`
+- 日志与进度：`D:\DevEnv\Runs\logs\nafnet_*`
+- 报告：`docs/复现报告.md`（见该文件）
