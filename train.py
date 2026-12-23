@@ -77,6 +77,12 @@ def parse_args():
     ap.add_argument("--timing", type=int, default=0, help="if >0: timing mode, run this many iters")
     ap.add_argument("--warmup-iters", type=int, default=10)
     ap.add_argument("--resume", default=None)
+    ap.add_argument("--restart-schedule", action="store_true",
+                    help="with --resume: ignore checkpoint scheduler, rebuild cosine over the new "
+                         "--total-iter positioned at the resumed iteration (for continuing training)")
+    ap.add_argument("--data-seed", type=int, default=None,
+                    help="seed for dataset crop RNG + DataLoader shuffle (default: same as --seed; "
+                         "use a new value when resuming so the second leg sees fresh crop draws)")
     ap.add_argument("--deterministic", type=int, default=1)
     ap.add_argument("--milestone-freq", type=int, default=0)
     return ap.parse_args()
@@ -177,15 +183,17 @@ def main():
     n_params = sum(p.numel() for p in model.parameters())
     logger.log(f"model NAFNet width{width}: params={n_params:,}")
 
-    ds = SIDDPairDataset(TRAIN_IN, TRAIN_GT, gt_size=args.patch_size, rng_seed=args.seed)
+    ds_seed = args.data_seed if args.data_seed is not None else args.seed
+    ds = SIDDPairDataset(TRAIN_IN, TRAIN_GT, gt_size=args.patch_size, rng_seed=ds_seed)
     n_samples = len(ds)
-    logger.log(f"train dataset: {n_samples} crops (512x512 LMDB), random crop {args.patch_size}")
+    logger.log(f"train dataset: {n_samples} crops (512x512 LMDB), random crop {args.patch_size} "
+               f"data_seed={ds_seed}")
     dl = DataLoader(ds, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers,
                     pin_memory=(device == "cuda"), drop_last=True,
                     persistent_workers=args.num_workers > 0,
                     prefetch_factor=args.prefetch if args.num_workers > 0 else None,
                     worker_init_fn=worker_init_fn,
-                    generator=torch.Generator().manual_seed(args.seed))
+                    generator=torch.Generator().manual_seed(ds_seed))
 
     loss_fn = PSNRLoss().to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr,
@@ -200,12 +208,34 @@ def main():
         model.load_state_dict(ck["model"])
         if "optimizer" in ck:
             optimizer.load_state_dict(ck["optimizer"])
-        if "scheduler" in ck:
-            scheduler.load_state_dict(ck["scheduler"])
         start_iter = int(ck.get("iter", 0))
         best_psnr = float(ck.get("best_psnr", -1e9))
         best_ssim = float(ck.get("best_ssim", 0.0))
         best_iter = int(ck.get("best_iter", 0))
+        if args.restart_schedule:
+            # Treat the resumed run as one uninterrupted cosine over the new total_iter.
+            # Use an explicit closed-form LambdaLR (CosineAnnealingLR's per-step form is
+            # recursive, so it cannot be jumped to a mid-curve position). Iteration k>1
+            # uses lr at step index k-1, so placing last_epoch at start_iter-1 makes the
+            # first loop step land on index start_iter.
+            # NB: optimizer state loaded above carries the old near-zero lr; LambdaLR takes
+            # base_lrs from param_groups at construction, so restore the peak lr first.
+            for g in optimizer.param_groups:
+                g["lr"] = args.lr
+            ratio = args.eta_min / args.lr
+
+            def lr_lambda(ep, _ratio=ratio, _t=total_iter):
+                return _ratio + (1.0 - _ratio) * 0.5 * (
+                    1.0 + math.cos(math.pi * min(ep, _t) / _t))
+
+            scheduler = torch.optim.lr_scheduler.LambdaLR(
+                optimizer, lr_lambda=[lr_lambda] * len(optimizer.param_groups))
+            scheduler.last_epoch = max(start_iter - 1, 0)
+            logger.log(f"scheduler: fresh cosine T_max={total_iter} base_lr={args.lr} "
+                       f"eta_min={args.eta_min} positioned at iter {start_iter} "
+                       f"(checkpoint scheduler ignored)")
+        elif "scheduler" in ck:
+            scheduler.load_state_dict(ck["scheduler"])
         logger.log(f"resumed from {args.resume} at iter={start_iter} best_psnr={best_psnr:.4f}")
 
     ckpt_dir = os.path.join(CKPT_ROOT, tag)
@@ -218,7 +248,8 @@ def main():
                                     "elapsed_s", "gpu_mem_mb"])
 
     title = (f"计时 w{width} bs{args.batch_size}（{args.timing} iter）" if timing
-             else f"训练 {tag} · w{width} bs{args.batch_size} patch{args.patch_size}")
+             else f"训练 {tag} · w{width} bs{args.batch_size} patch{args.patch_size}"
+                  + (f" · 从 {start_iter} 续训" if args.resume and not timing else ""))
     started = time.time()
     seg_t0 = started          # start of current speed-measure segment (reset after val)
     epoch = 0

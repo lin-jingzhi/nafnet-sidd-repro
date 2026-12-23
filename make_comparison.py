@@ -31,7 +31,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 SIDD = r"D:\DevEnv\Datasets\sidd"
 RES = r"D:\DevEnv\Runs\results\nafnet"
 FIG = r"D:\DevEnv\Runs\figures\nafnet"
-OURS = "nafnet_w32_bs8_it10k_seed10_best"
+OURS = "nafnet_w32_bs8_it50k_seed10_r2_best"
 OFFICIAL = "official_nafnet_w32"
 CKPT_OURS = r"D:\DevEnv\Runs\checkpoints\nafnet\nafnet_w32_bs8_it10k_seed10\best.pth"
 CKPT_OFF = r"D:\DevEnv\Runs\checkpoints\nafnet\official\official_nafnet_sidd_width32.pth"
@@ -100,7 +100,7 @@ def main():
     n = len(rows)
     fig, axes = plt.subplots(n, 4, figsize=(13.2, n * 3.15), dpi=120)
     axes = np.atleast_2d(axes)
-    titles = ["noisy input", "ours (10k iter, w32)", "official w32 (200k)", "ground truth"]
+    titles = ["noisy input", "ours (50k iter, w32)", "official w32 (200k)", "ground truth"]
     for i, (name, key, noisy, yo, yf, gt, mr, mo, mf) in enumerate(rows):
         for j, (img, m) in enumerate(((noisy, mr), (yo, mo), (yf, mf), (gt, None))):
             ax = axes[i, j]
@@ -111,7 +111,7 @@ def main():
                 ttl += f"\nPSNR {m[0]:.2f} dB · SSIM {m[1]:.4f}"
             ax.set_title(ttl, fontsize=8.5)
         axes[i, 0].set_ylabel(f"{name}\n{key}", fontsize=8)
-    fig.suptitle("SIDD val 256×256 crops: noisy | ours (10k it) | official width32 | GT", fontsize=11)
+    fig.suptitle("SIDD val 256×256 crops: noisy | ours (50k it, w32) | official width32 | GT", fontsize=11)
     fig.tight_layout(rect=[0, 0, 1, 0.985])
     out = os.path.join(FIG, "comparison_cases.png")
     fig.savefig(out)

@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 RES = r"D:\DevEnv\Runs\results\nafnet"
 FIG = r"D:\DevEnv\Runs\figures\nafnet"
-OURS = "nafnet_w32_bs8_it10k_seed10_best"
+OURS = "nafnet_w32_bs8_it50k_seed10_r2_best"
 OFFICIAL = "official_nafnet_w32"
 RAW = "raw_baseline"
 BINS = [(0, 20, "<20"), (20, 25, "20-25"), (25, 30, "25-30"),
@@ -127,7 +127,7 @@ def main():
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.3), dpi=130)
     ax = axes[0]
     bins = np.linspace(-2, 22, 49)
-    ax.hist(o_g, bins=bins, alpha=0.65, label=f"ours 10k it (mean {o_g.mean():.2f})")
+    ax.hist(o_g, bins=bins, alpha=0.65, label=f"ours 50k it (mean {o_g.mean():.2f})")
     ax.hist(f_g, bins=bins, alpha=0.45, label=f"official w32 (mean {f_g.mean():.2f})")
     ax.axvline(0, color="k", lw=0.8, ls="--")
     ax.set_xlabel("PSNR gain over noisy input (dB)")
@@ -140,7 +140,7 @@ def main():
     ax.plot([lo, hi], [lo, hi], "k--", lw=0.8)
     ax.set_xlim(lo, hi); ax.set_ylim(lo, hi)
     ax.set_xlabel("official width32 per-image PSNR (dB)")
-    ax.set_ylabel("ours 10k per-image PSNR (dB)")
+    ax.set_ylabel("ours 50k per-image PSNR (dB)")
     ax.set_title(f"Paired: ours better on {paired['ours_better_psnr_count']}/1280, mean diff {diff.mean():+.3f} dB")
     ax = axes[2]
     names = [b[2] for b in BINS]
@@ -156,7 +156,7 @@ def main():
     fg = [_bget(s_off, n, "gain_mean") for n in names]
     cnt = [_bget(s_ours, n, "n") for n in names]
     w = 0.38
-    ax.bar(x - w / 2, og, w, label="ours 10k")
+    ax.bar(x - w / 2, og, w, label="ours 50k")
     ax.bar(x + w / 2, fg, w, label="official w32")
     for i, c in enumerate(cnt):
         ax.text(i, max(og[i], fg[i]) + 0.2, f"n={c}", ha="center", fontsize=7)

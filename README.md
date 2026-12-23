@@ -9,8 +9,9 @@
 | 论文 Table 6 · NAFNet width64（400k iter） | 40.30 | 0.962 | 未自训到该预算 |
 | 官方 README · NAFNet-SIDD-width32（200k iter） | 39.9672 | 0.9599 | 参照值 |
 | **本复现 · 官方 width32 权重复核** | **39.9663** | **0.9599** | 口径校验，差 −0.0009 / 0.0000；不是自训 |
-| **本复现 · 自训 width32 10k iter / batch 8 / seed 10** | **39.2927** | **0.9554** | 47.5 min，欠训练（官方样本量 1/80），比官方 width32 低 0.6745 dB |
-| 本机 RAW 输入（noisy） | 23.6624 | 0.4848 | 自训增益 +15.6303 dB，负增益 0/1280 |
+| 本复现 · 自训 width32 10k iter / batch 8 / seed 10（第一段） | 39.2927 | 0.9554 | 47.5 min，欠训练（官方样本量 1/80），比官方 width32 低 0.6745 dB |
+| **本复现 · 自训 width32 50k iter / batch 8（续训后最终）** | **39.6119** | **0.9578** | 续训 2h39m（15k 崩过一次损失 22 min），样本量 1/16，比官方 width32 低 0.3553 dB；45k→50k 仅 +0.017 dB 已进平台 |
+| 本机 RAW 输入（noisy） | 23.6624 | 0.4848 | 自训 50k 增益 +15.9495 dB，负增益 0/1280 |
 
 详细对照、偏差追因、逐图统计与未做清单见 `docs/复现报告.md`；训练与事故记录见 `docs/复现日志.md`；过程数据见 `docs/数据准备记录.md`；参数卡见 `docs/复现方案.md`。
 
@@ -22,13 +23,14 @@
 | `losses/psnr_loss.py` | 官方 PSNRLoss（`(10/ln10)·log(mse+1e-8)`） |
 | `utils/metrics.py` | 官方口径 PSNR（RGB 联合 MSE，float [0,1]）与 3D-Gaussian SSIM（11³，replicate） |
 | `utils/evaluation.py` | SIDD val LMDB 评估循环 |
-| `utils/progress.py` | 进度 JSON 原子写 + UTF-8 日志 |
+| `utils/progress.py` | 进度 JSON 原子写（Windows 文件占用退避重试）+ UTF-8 日志 |
 | `data/download_sidd.py` | ModelScope SIDD 多线程 Range 下载器（可断点续传） |
 | `data/prepare_sidd.py` | val LMDB、train 裁剪 512（step 384）+ LMDB、manifest/哈希核对 |
 | `data/sidd_dataset.py` | 成对 LMDB 数据集（训练随机裁 256×256，无翻转/旋转） |
 | `check_model.py` | 结构 / 参数量 / MACs / 与官方前向等价 / 损失 / 指标自检 |
-| `train.py` | 训练循环（AdamW + cosine + grad clip 0.01 + PSNRLoss，支持计时模式与断点续训） |
+| `train.py` | 训练循环（AdamW + cosine + grad clip 0.01 + PSNRLoss，支持计时模式与断点续训、`--restart-schedule` 重排余弦、`--data-seed` 换裁剪顺序） |
 | `eval.py` | 权重的 SIDD val 评估 / `--raw` RAW 基线，输出逐图 CSV 与 summary JSON |
+| `analyze_results.py` / `make_training_curves.py` / `make_comparison.py` / `make_main_table.py` | 逐图分析、训练曲线、对比案例图、主表 CSV |
 | `docs/` | 复现方案（参数卡）、决策记录、数据准备记录、模型自检、复现报告 |
 | `papers/` | `nafnet2022.pdf` 与抽取文本 |
 | `reference_NAFNet/` | 官方仓库只读参考（不进 git） |
@@ -75,11 +77,21 @@ $PY -u eval.py --raw
 # 5) 先计时（示例：width32, batch 8, 120 iters）
 $PY -u train.py --timing 120 --width 32 --batch-size 8 --tag timing_w32_bs8
 
-# 6) 正式训练（参数按计时后用户确认的规模）
-$PY -u train.py --width 32 --batch-size 8 --total-iter 200000 --tag nafnet_w32_bs8_seed10
+# 6) 正式训练：第一段 10k（A 档，约 47 分钟）
+$PY -u train.py --width 32 --batch-size 8 --total-iter 10000 \
+  --val-freq 5000 --val-at-1000 1 --save-freq 5000 --log-freq 25 \
+  --tag nafnet_w32_bs8_it10k_seed10
 
-# 7) 评估
-$PY -u eval.py --ckpt D:/DevEnv/Runs/checkpoints/nafnet/<tag>/best.pth --width 32 --tag <tag>
+# 6b) 续训到 50k：从中间段 15,000 存档接续，重排 50k 余弦并换裁剪顺序（约 2h39m）
+$PY -u train.py --width 32 --batch-size 8 --total-iter 50000 \
+  --resume D:/DevEnv/Runs/checkpoints/nafnet/nafnet_w32_bs8_it50k_seed10/latest.pth \
+  --restart-schedule --data-seed 12 --val-freq 5000 --save-freq 5000 --log-freq 25 \
+  --tag nafnet_w32_bs8_it50k_seed10_r2
+
+# 7) 评估（官方权重复核 / 自训 50k best / 逐图分析 + 图）
+$PY -u eval.py --ckpt D:/DevEnv/Runs/checkpoints/nafnet/official/official_nafnet_sidd_width32.pth --width 32 --tag official_nafnet_w32
+$PY -u eval.py --ckpt D:/DevEnv/Runs/checkpoints/nafnet/nafnet_w32_bs8_it50k_seed10_r2/best.pth --width 32 --tag nafnet_w32_bs8_it50k_seed10_r2_best
+$PY -u analyze_results.py && $PY -u make_training_curves.py && $PY -u make_comparison.py && $PY -u make_main_table.py
 ```
 
 ## 产物位置
