@@ -1,0 +1,11 @@
+﻿row,source,psnr,ssim,diff_vs_ref_psnr,diff_vs_ref_ssim
+论文 Table 6 · NAFNet width64 (400k),paper,40.3,0.962,,
+官方 README · NAFNet-SIDD-width32 (200k),official_readme,39.9672,0.9599,,
+官方 README · NAFNet-SIDD-width64 (400k),official_readme,40.3045,0.9614,,
+官方 README · Baseline-width32,official_readme,39.8857,0.9596,,
+官方 README · Baseline-width64,official_readme,40.297,0.9617,,
+本机 RAW 输入（noisy，1280 张）,raw,23.6624,0.4848,,
+本复现 · 官方 width32 权重复核,official_reeval,39.9663,0.9599,-0.0009,+0.0000
+本复现 · 自训 width32 10k iter bs8,selftrain_10k,39.2927,0.9554,-0.6745,-0.0045
+本复现 · 自训 width32 50k iter bs8（最终）,selftrain_50k,39.6119,0.9578,-0.3553,-0.0021
+本复现 · 自训 50k vs 论文 width64,selftrain_50k_vs_paper,39.6119,0.9578,-0.6881,-0.0042

@@ -32,8 +32,19 @@
 | `eval.py` | 权重的 SIDD val 评估 / `--raw` RAW 基线，输出逐图 CSV 与 summary JSON |
 | `analyze_results.py` / `make_training_curves.py` / `make_comparison.py` / `make_main_table.py` | 逐图分析、训练曲线、对比案例图、主表 CSV |
 | `docs/` | 复现方案（参数卡）、决策记录、数据准备记录、模型自检、复现报告 |
-| `papers/` | `nafnet2022.pdf` 与抽取文本 |
-| `reference_NAFNet/` | 官方仓库只读参考（不进 git） |
+| `results/` | 全部结果原始文件：逐图 PSNR/SSIM CSV、汇总 JSON、验证历史、训练日志、计时 |
+| `figures/` | 训练曲线、逐图分析、对比案例、SIDD 样张 |
+| `reference_NAFNet/` | 官方仓库只读参考（不进 git）；论文原文不随仓库分发，见 arXiv:2204.04676 |
+
+## 权重下载
+
+- **官方 width32 权重**（评测口径校验用，非自训）：ModelScope [`damo/cv_nafnet_image-denoise_sidd`](https://www.modelscope.cn/models/damo/cv_nafnet_image-denoise_sidd)，文件 `pytorch_model.pt`；在本仓库格式下 SIDD val = 39.9663 / 0.9599。
+- **本复现自训 50k 权重 `best.pth`**（39.6119 / 0.9578）：见 [Releases · v1.0](https://github.com/linjingzhi/nafnet-sidd-repro/releases/tag/v1.0)
+  - `best.pth`，116,828,981 字节，SHA256 `04d86e60a151864b1a626c188229462eda3610574259574780fb366b027b0d32`
+  - 评测：`python eval.py --ckpt best.pth --width 32 --tag self50k_best`
+- 数据集不随仓库分发：按上面「数据」一节的下载脚本从 ModelScope 获取。
+
+> 说明：`docs/` 中的 `D://DevEnv//...` 是本机实验环境路径；仓库内 `results/` 对应 `Runs/results/nafnet/`，`figures/` 对应 `Runs/figures/nafnet/`。
 
 ## 数据
 

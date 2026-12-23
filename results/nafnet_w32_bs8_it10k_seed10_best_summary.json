@@ -1,0 +1,16 @@
+{
+  "tag": "nafnet_w32_bs8_it10k_seed10_best",
+  "ckpt": "D:/DevEnv/Runs/checkpoints/nafnet/nafnet_w32_bs8_it10k_seed10/best.pth",
+  "width": 32,
+  "iter": 10000,
+  "n": 1280,
+  "psnr": 39.2927,
+  "ssim": 0.9554,
+  "raw_psnr": 23.6624,
+  "raw_ssim": 0.4848,
+  "gain_psnr": 15.6303,
+  "elapsed_s": 37.3,
+  "per_image_csv": "D:\\DevEnv\\Runs\\results\\nafnet\\nafnet_w32_bs8_it10k_seed10_best_per_image.csv",
+  "metric_note": "float [0,1] RGB joint PSNR; 3D 11x11x11 Gaussian SSIM (official NAFNet SIDD口径)",
+  "timestamp": "2026-12-23 17:03:02"
+}

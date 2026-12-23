@@ -1,0 +1,37 @@
+{
+  "tag": "timing_w32_bs8",
+  "width": 32,
+  "batch_size": 8,
+  "patch_size": 256,
+  "timing_iters": 50,
+  "warmup_iters": 10,
+  "s_per_iter_mean": 0.2587,
+  "s_per_iter_median": 0.2587,
+  "s_per_iter_p10": 0.258,
+  "s_per_iter_p90": 0.2593,
+  "samples_per_s": 30.93,
+  "data_wait_mean_s": 0.0001,
+  "step_s_min": 0.2576,
+  "step_s_max": 0.2596,
+  "peak_alloc_mb": 9909.0,
+  "peak_reserved_mb": 10158.0,
+  "deterministic": true,
+  "num_workers": 4,
+  "elapsed_s": 25.4,
+  "timestamp": "2026-12-23 12:20:58",
+  "extrapolation": {
+    "w32": {
+      "official_total_iter": 200000,
+      "official_eff_batch": 32,
+      "hours_at_official_iters_same_bs": 14.37,
+      "hours_same_samples_as_official_same_bs": 57.48
+    },
+    "w64": {
+      "official_total_iter": 400000,
+      "official_eff_batch": 64,
+      "hours_at_official_iters_same_bs": 28.74,
+      "hours_same_samples_as_official_same_bs": 229.94
+    }
+  },
+  "note": "hours_at_official_iters_same_bs: 按相同 batch 连续跑完官方迭代数所需小时；hours_same_samples_as_official_same_bs: 按与官方等效 batch 缩放迭代数（同见样本数）"
+}

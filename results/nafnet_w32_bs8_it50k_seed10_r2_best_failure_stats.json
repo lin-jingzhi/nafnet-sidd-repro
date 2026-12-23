@@ -1,0 +1,193 @@
+{
+  "tag": "nafnet_w32_bs8_it50k_seed10_r2_best",
+  "n": 1280,
+  "psnr_mean": 39.6119,
+  "psnr_std": 4.4888,
+  "psnr_min": 29.806,
+  "psnr_max": 49.9645,
+  "psnr_median": 40.1156,
+  "ssim_mean": 0.9578,
+  "ssim_std": 0.0461,
+  "gain_psnr_mean": 15.9495,
+  "gain_psnr_median": 16.3729,
+  "gain_psnr_std": 2.5009,
+  "gain_psnr_p05": 11.9784,
+  "gain_psnr_p95": 19.2303,
+  "gain_psnr_min": 3.1314,
+  "gain_psnr_max": 21.3289,
+  "neg_gain_count": 0,
+  "neg_gain_rate_pct": 0.0,
+  "neg_ssim_gain_count": 0,
+  "psnr_lt_30_count": 3,
+  "psnr_lt_35_count": 264,
+  "worst10_by_gain": [
+    {
+      "key": "0004-0001",
+      "psnr": 35.348,
+      "raw_psnr": 32.217,
+      "gain": 3.131
+    },
+    {
+      "key": "0004-0006",
+      "psnr": 37.397,
+      "raw_psnr": 32.347,
+      "gain": 5.05
+    },
+    {
+      "key": "0004-0004",
+      "psnr": 36.928,
+      "raw_psnr": 31.74,
+      "gain": 5.188
+    },
+    {
+      "key": "0004-0018",
+      "psnr": 38.274,
+      "raw_psnr": 32.948,
+      "gain": 5.326
+    },
+    {
+      "key": "0004-0005",
+      "psnr": 38.275,
+      "raw_psnr": 32.764,
+      "gain": 5.511
+    },
+    {
+      "key": "0004-0021",
+      "psnr": 37.89,
+      "raw_psnr": 32.34,
+      "gain": 5.55
+    },
+    {
+      "key": "0004-0008",
+      "psnr": 38.506,
+      "raw_psnr": 32.705,
+      "gain": 5.801
+    },
+    {
+      "key": "0004-0003",
+      "psnr": 38.065,
+      "raw_psnr": 32.25,
+      "gain": 5.815
+    },
+    {
+      "key": "0004-0020",
+      "psnr": 39.437,
+      "raw_psnr": 33.342,
+      "gain": 6.095
+    },
+    {
+      "key": "0004-0016",
+      "psnr": 39.081,
+      "raw_psnr": 32.859,
+      "gain": 6.222
+    }
+  ],
+  "best10_by_gain": [
+    {
+      "key": "0002-0000",
+      "psnr": 39.394,
+      "raw_psnr": 18.065,
+      "gain": 21.329
+    },
+    {
+      "key": "0003-0015",
+      "psnr": 48.138,
+      "raw_psnr": 26.999,
+      "gain": 21.139
+    },
+    {
+      "key": "0002-0007",
+      "psnr": 40.705,
+      "raw_psnr": 19.599,
+      "gain": 21.106
+    },
+    {
+      "key": "0002-0013",
+      "psnr": 38.335,
+      "raw_psnr": 17.268,
+      "gain": 21.067
+    },
+    {
+      "key": "0000-0001",
+      "psnr": 44.661,
+      "raw_psnr": 23.602,
+      "gain": 21.059
+    },
+    {
+      "key": "0003-0019",
+      "psnr": 48.177,
+      "raw_psnr": 27.606,
+      "gain": 20.57
+    },
+    {
+      "key": "0002-0015",
+      "psnr": 38.809,
+      "raw_psnr": 18.271,
+      "gain": 20.538
+    },
+    {
+      "key": "0010-0007",
+      "psnr": 40.461,
+      "raw_psnr": 19.924,
+      "gain": 20.537
+    },
+    {
+      "key": "0000-0013",
+      "psnr": 43.445,
+      "raw_psnr": 22.926,
+      "gain": 20.518
+    },
+    {
+      "key": "0002-0019",
+      "psnr": 37.47,
+      "raw_psnr": 17.035,
+      "gain": 20.435
+    }
+  ],
+  "by_raw_psnr_bin": [
+    {
+      "bin": "<20",
+      "n": 386,
+      "pct": 30.16,
+      "psnr_mean": 34.1452,
+      "raw_psnr_mean": 17.677,
+      "gain_mean": 16.4683,
+      "gain_min": 11.4595,
+      "neg_gain_count": 0
+    },
+    {
+      "bin": "20-25",
+      "n": 283,
+      "pct": 22.11,
+      "psnr_mean": 39.4389,
+      "raw_psnr_mean": 23.2238,
+      "gain_mean": 16.2151,
+      "gain_min": 11.2238,
+      "neg_gain_count": 0
+    },
+    {
+      "bin": "25-30",
+      "n": 574,
+      "pct": 44.84,
+      "psnr_mean": 43.2944,
+      "raw_psnr_mean": 27.3665,
+      "gain_mean": 15.9279,
+      "gain_min": 6.2608,
+      "neg_gain_count": 0
+    },
+    {
+      "bin": "30-35",
+      "n": 37,
+      "pct": 2.89,
+      "psnr_mean": 40.838,
+      "raw_psnr_mean": 31.9954,
+      "gain_mean": 8.8426,
+      "gain_min": 3.1314,
+      "neg_gain_count": 0
+    },
+    {
+      "bin": ">=35",
+      "n": 0
+    }
+  ]
+}

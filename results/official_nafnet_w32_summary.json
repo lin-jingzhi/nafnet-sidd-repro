@@ -1,0 +1,16 @@
+{
+  "tag": "official_nafnet_w32",
+  "ckpt": "D:/DevEnv/Runs/checkpoints/nafnet/official/official_nafnet_sidd_width32.pth",
+  "width": 32,
+  "iter": null,
+  "n": 1280,
+  "psnr": 39.9663,
+  "ssim": 0.9599,
+  "raw_psnr": 23.6624,
+  "raw_ssim": 0.4848,
+  "gain_psnr": 16.304,
+  "elapsed_s": 37.4,
+  "per_image_csv": "D:\\DevEnv\\Runs\\results\\nafnet\\official_nafnet_w32_per_image.csv",
+  "metric_note": "float [0,1] RGB joint PSNR; 3D 11x11x11 Gaussian SSIM (official NAFNet SIDD口径)",
+  "timestamp": "2026-12-23 17:02:16"
+}

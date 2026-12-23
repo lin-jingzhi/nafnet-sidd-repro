@@ -1,0 +1,14 @@
+{
+  "tag": "nafnet_w32_bs8_it50k_seed10_r2",
+  "width": 32,
+  "batch_size": 8,
+  "total_iter": 50000,
+  "final_psnr": 39.6119,
+  "final_ssim": 0.9578,
+  "best_psnr": 39.6119,
+  "best_ssim": 0.9578,
+  "best_iter": 50000,
+  "elapsed_s": 9563.3,
+  "peak_alloc_mb": 9909.0,
+  "timestamp": "2026-12-23 21:09:07"
+}
