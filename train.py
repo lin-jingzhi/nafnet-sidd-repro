@@ -223,6 +223,7 @@ def main():
     seg_t0 = started          # start of current speed-measure segment (reset after val)
     epoch = 0
     it_since_val = 0
+    last_val_iter, last_val_psnr, last_val_ssim = -1, None, None
 
     def make_prog(stage="train", **extra):
         now = time.time()
@@ -349,6 +350,7 @@ def main():
                             "best_iter": best_iter, "config": vars(args)}, 
                            os.path.join(ckpt_dir, "best.pth"))
                 logger.log(f"NEW BEST iter={cur_iter} PSNR={psnr:.4f} SSIM={ssim:.4f} -> best.pth")
+            last_val_iter, last_val_psnr, last_val_ssim = cur_iter, psnr, ssim
             # reset speed measurement segment after validation (started stays fixed)
             seg_t0 = time.time()
             it_since_val = 0
@@ -411,12 +413,15 @@ def main():
         logger.close()
         return
 
-    # final validation + latest ckpt
-    prog_base = make_prog("val")
-    psnr, ssim, _ = run_validation(model, tag, width, args.batch_size, cur_iter, logger,
-                                   prog_base, prog_tag, title, epoch, total_iter, lr, started,
-                                   best_psnr, best_ssim, best_iter, val_hist_path, device,
-                                   args.val_batch_size)
+    # final validation + latest ckpt (skip a duplicate if the last iter was just validated)
+    if last_val_iter == cur_iter and last_val_psnr is not None:
+        psnr, ssim = last_val_psnr, last_val_ssim
+    else:
+        prog_base = make_prog("val")
+        psnr, ssim, _ = run_validation(model, tag, width, args.batch_size, cur_iter, logger,
+                                       prog_base, prog_tag, title, epoch, total_iter, lr, started,
+                                       best_psnr, best_ssim, best_iter, val_hist_path, device,
+                                       args.val_batch_size)
     if psnr > best_psnr:
         best_psnr, best_ssim, best_iter = psnr, ssim, cur_iter
         torch.save({"model": model.state_dict(), "iter": cur_iter, "psnr": psnr,

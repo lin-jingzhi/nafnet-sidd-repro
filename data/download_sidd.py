@@ -57,13 +57,36 @@ def main():
     path = os.path.join(out_dir, name)
     url = API.format(name=name)
 
-    # bytes already on disk are a verified contiguous prefix from earlier runs
-    prefix = os.path.getsize(path) if os.path.exists(path) else 0
-    if prefix > total:
-        os.truncate(path, total)
-        prefix = total
-    if prefix == 0:
+    # bytes already on disk are a verified contiguous prefix from earlier runs.
+    # The file is preallocated to `total` before chunks are filled, so an
+    # interrupted run leaves zero-filled holes: scan from offset 0 to find the
+    # first hole / partial chunk instead of trusting st_size.
+    if not os.path.exists(path):
+        prefix = 0
         open(path, "wb").close()
+    else:
+        size = os.path.getsize(path)
+        if size > total:
+            os.truncate(path, total)
+            size = total
+        if size < total:
+            prefix = size
+        else:
+            prefix = 0
+            with open(path, "rb") as f:
+                while prefix < total:
+                    f.seek(prefix)
+                    block = f.read(min(CHUNK, total - prefix))
+                    if block.count(0) == len(block):
+                        break  # never written
+                    # an interrupted write leaves a large zero tail; natural trailing zeros are only bytes
+                    tail_zeros = len(block) - len(block.rstrip(b"\x00"))
+                    if tail_zeros > 65536:
+                        prefix += len(block) - tail_zeros
+                        break
+                    prefix += len(block)
+            if prefix < total:
+                os.truncate(path, prefix)
     with open(path, "r+b") as f:
         f.truncate(total)  # preallocate; chunks fill it below
 
@@ -83,8 +106,10 @@ def main():
             try:
                 req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}"})
                 with urllib.request.urlopen(req, timeout=60) as r:
-                    if r.status not in (200, 206):
-                        raise RuntimeError(f"HTTP {r.status}")
+                    # a Range request must be answered with 206; a 200 here is the
+                    # full file and would be written at the wrong offset
+                    if r.status != 206:
+                        raise RuntimeError(f"HTTP {r.status} (expected 206)")
                     with open(path, "r+b") as f:
                         f.seek(start)
                         got = 0

@@ -4,3 +4,6 @@ _tmp/
 _extract/
 reference_NAFNet/
 *.tmp
+
+Datasets/
+Runs/
